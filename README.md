@@ -21,7 +21,7 @@
 ### 环境
 
 - Node.js 18+（无需 npm install，控制台零依赖）
-- 一个可用的 llama-server 后端（LM Studio 或自行编译的 llama.cpp）
+- 一个可用的 llama-server 后端 —— **没有的话双击 `一键下载后端.bat` 从 llama.cpp 官方一键获取**，详见[后端获取指南](docs/后端获取指南.md)
 - 本地 GGUF 模型（可选；只用云端 API 则不需要）
 
 ### 启动
@@ -61,9 +61,10 @@ node server.js
 | `novel.js` | 小说阅读与检索 |
 | `voice.js` | 语音合成 / 识别 |
 | `mcp-client.js` | MCP 工具客户端 |
-| `scripts/` | 辅助脚本（语音模型处理等） |
+| `一键下载后端.bat` | 一键从官方下载 llama.cpp 后端（Windows） |
+| `scripts/` | 辅助脚本（含后端下载器、语音模型处理） |
 | `assets/` | 图标 |
-| `docs/` | 文档 |
+| `docs/` | 文档（含后端获取指南） |
 
 ## 注意事项
 

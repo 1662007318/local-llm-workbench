@@ -3997,7 +3997,7 @@ let PROVIDERS = [];
 /* ===== 云端模型规格表（服务商文档，2026-12-01 抄录）=====
    ctx = 上下文窗口；out = 单次最大输出；img = 是否支持图片输入；
    price = [输入, 缓存命中, 输出]，单位 美元 / 百万 token。
-   键统一用小写、去掉供应商前缀（inferway/ anthropic/ openai/ ...）来匹配，
+   键统一用小写、去掉供应商前缀（各家 API 中转 / anthropic / openai / ...）来匹配，
    这样同一模型换个供应商挂上来也能认出来。查不到就显示"—"，不乱猜。 */
 const CLOUD_MODEL_META = {
   'qwen3.8-27b-uncensored':  { ctx:256000, out:128000, img:true,  price:[0.35,0.07,2.10] },

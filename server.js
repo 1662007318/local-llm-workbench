@@ -59,16 +59,13 @@ try { fs.mkdirSync(LOG_DIR, { recursive: true }); } catch (e) {}
 
 // ---- 配置 ----
 const DEFAULT_CFG = {
-  exe: 'C:\\Users\\kk\\.lmstudio\\extensions\\backends\\llama.cpp-win-x86_64-nvidia-cuda13-avx2-2.85.0\\llama-server.exe',
+  exe: '',  // 默认留空；首次用请通过启动面板选择后端，或在 config.json 里填写
   // 引擎统一从 backendDir（LM Studio 后端目录）自动扫描；自定义引擎按需加，默认留空。
-  // 旧的 b12387 / D:\openset-gpu 两条路径已随软件搬迁失效，不再作为默认值填回。
+  // 旧的自定义路径已随软件搬迁失效，不再作为默认值填回。
   engine: 'lm:llama.cpp-win-x86_64-nvidia-cuda13-avx2-2.85.0',
   engines: [],
   model: '',
-  modelDirs: [
-    'C:\\Users\\kk\\.lmstudio\\models',
-    'J:\\AI-Models'
-  ],
+  modelDirs: [],  // 模型目录按需添加（也可在界面里扫描/导入）
   extraModelDirs: [],   // 用户手动添加的额外模型目录
   extraModelFiles: [],  // 用户手动添加的单个 GGUF 文件
 
@@ -92,7 +89,7 @@ const DEFAULT_CFG = {
   extra: '',        // 额外参数字符串
   // LM Studio 后端目录：扫描其中的 llama.cpp 引擎包，全部接入引擎下拉
   // （每个版本一个文件夹，同一个变体只把版本号最高的标为“最新”）
-  backendDir: 'C:\\Users\\kk\\.lmstudio\\extensions\\backends',
+  backendDir: path.join(process.env.USERPROFILE || process.env.HOME || '', '.lmstudio', 'extensions', 'backends'),
   engineName: '',   // 当前引擎展示名（扫描出来的引擎不在 engines 数组里，靠这个记住名字）
   // 推理加速（都是启动参数）
   kvType: 'q8_0',       // KV 缓存精度：q8_0 推荐 / f16 最准 / q4_0 最省
@@ -516,10 +513,10 @@ function portOwner(){
 }
 
 // ---- LM Studio 后端扫描 ----
-// LM Studio 的 extensions/backends 目录下每个版本一个文件夹（如 llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.84.0），
+// LM Studio 的 backends 目录下每个版本一个文件夹（如 llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.84.0），
 // 全部接入引擎下拉；同一变体（cuda12/cuda13/cuda/vulkan/cpu）只在最新版上打“最新”标，
 // 旧版本默认折叠，避免下拉长得像天书。
-const LM_BACKENDS_DIR = 'C:\\Users\\kk\\.lmstudio\\extensions\\backends';
+const LM_BACKENDS_DIR = path.join(process.env.USERPROFILE || process.env.HOME || '', '.lmstudio', 'extensions', 'backends');
 const ENGINE_GROUP_LABEL = { custom:'自定义引擎', cuda12:'CUDA 12', cuda13:'CUDA 13', cuda:'CUDA（通用）', vulkan:'Vulkan', cpu:'CPU（无 GPU）' };
 const ENGINE_GROUP_ORDER = ['custom','cuda12','cuda13','cuda','vulkan','cpu'];
 function cmpVersion(a, b){
@@ -1570,15 +1567,14 @@ const server = http.createServer(async (req, res) => {
       const cfg = loadCfg();
       const known = new Set(scanModels(true).map(m => m.path.toLowerCase()));
       // 只扫已知的高概率模型目录（具体路径），绝不扫整个盘符根——
-      // 之前扫 D:/E:/F:/... 根目录深度5，F 盘是外置机械盘，同步递归直接把 Node 单线程堵死，
+      // 之前扫各盘符根目录深度5，外置机械盘同步递归会直接把 Node 单线程堵死，
       // 导致所有请求（包括启动后端）无响应。现在只扫具体模型目录，秒级完成。
-      const home = 'C:\\Users\\' + (process.env.USERNAME || 'kk');
+      const home = process.env.USERPROFILE || process.env.HOME || '';
       const defaults = [
-        home + '\\.lmstudio\\models',
-        home + '\\.cache\\huggingface\\hub',
-        home + '\\AppData\\Local\\lmstudio\\models',
-        'C:\\ollama\\models',
-        'J:\\AI-Models', 'K:\\AI-Models', 'D:\\AI-Models', 'E:\\AI-Models'
+        path.join(home, '.lmstudio', 'models'),
+        path.join(home, '.cache', 'huggingface', 'hub'),
+        path.join(home, 'AppData', 'Local', 'lmstudio', 'models'),
+        path.join(home, 'ollama', 'models')
       ].concat(cfg.modelDirs || [], cfg.extraModelDirs || []);
       const scanRoots = roots || defaults;
       const found = [], seenDir = new Set();
