@@ -1,0 +1,39 @@
+# ===== 敏感配置：含本机路径 / 云端 API Key，绝不提交 =====
+config.json
+config.json.*
+*.bak
+*.bak-*
+
+# ===== 私人数据：提示词、会话、小说、共享配置 =====
+shared-ui.json
+shared-ui-backups/
+novels/
+_f.json
+
+# ===== 运行日志与进程状态 =====
+logs/
+*.log
+*.pid
+
+# ===== 大模型与语音模型文件（体积大，不入库） =====
+models/
+*.gguf
+*.bin
+*.safetensors
+
+# ===== 第三方项目（各自独立仓库，不属于本项目源码） =====
+PolyStrata/
+gguf-radar/
+gguf-radar-demo/
+
+# ===== 编辑器 / 系统 / 工作区元数据 =====
+.workbuddy/
+.vscode/
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# ===== 临时产物 =====
+scripts/_out/
+temp/
+*.tmp

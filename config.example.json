@@ -1,0 +1,57 @@
+{
+  "_readme": "复制本文件为 config.json 后按需修改。真实配置含本机路径与云端 API Key，已被 .gitignore 排除，不会提交到仓库。",
+  "engine": "",
+  "engines": [
+    {
+      "id": "my-engine",
+      "name": "我的 llama.cpp 后端",
+      "exe": "C:\\path\\to\\llama-server.exe"
+    }
+  ],
+  "model": "C:\\path\\to\\your-model.gguf",
+  "modelDirs": [
+    "C:\\path\\to\\models"
+  ],
+  "extraModelDirs": [],
+  "extraModelFiles": [],
+  "serverPort": 8687,
+  "host": "127.0.0.1",
+  "ngl": -1,
+  "ctx": 32768,
+  "flashAttn": "on",
+  "fit": "on",
+  "fitTarget": 1024,
+  "cacheReuse": 256,
+  "threads": -1,
+  "batch": 2048,
+  "ubatch": 512,
+  "jinja": true,
+  "reasoning": "on",
+  "reasoningEffort": "high",
+  "reasoningBudget": -1,
+  "parallel": 1,
+  "extra": "",
+  "backendDir": "",
+  "engineName": "",
+  "kvType": "q8_0",
+  "specType": "ngram-mod",
+  "specNgramMatch": 24,
+  "specNgramMin": 48,
+  "specNgramMax": 64,
+  "autoRestart": false,
+  "providers": [
+    {
+      "id": "example-provider",
+      "name": "示例云端供应商",
+      "baseUrl": "https://api.example.com/v1",
+      "apiKey": "",
+      "models": [],
+      "available": [],
+      "enabled": false,
+      "headers": {}
+    }
+  ],
+  "autoEngine": false,
+  "modelEngineRules": [],
+  "mmapMode": "auto"
+}
