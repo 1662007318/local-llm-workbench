@@ -19,7 +19,7 @@ for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do (
   set "IP=!IP: =!"
   echo !IP! | findstr /r "^192\.168\. ^10\.0\. ^172\.1[6-9]\. ^172\.2[0-9]\. ^172\.3[01]\." >nul && set "LANIP=!IP!"
 )
-if not defined LANIP set "LANIP=192.168.31.158"
+if not defined LANIP set "LANIP=192.168.1.100"
 
 netsh advfirewall firewall show rule name="LLM Studio 8765" >nul 2>&1
 if errorlevel 1 netsh advfirewall firewall add rule name="LLM Studio 8765" dir=in action=allow protocol=TCP localport=8765 >nul 2>&1
