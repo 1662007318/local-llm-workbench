@@ -31,7 +31,7 @@ netstat -ano | findstr ":8765" | findstr "LISTENING" >nul 2>&1
 if not errorlevel 1 (
   echo   服务已在运行，直接打开浏览器...
   start "" "http://127.0.0.1:8765/"
-  timeout /t 2 /nobreak >nul
+  ping -n 3 127.0.0.1 >nul 2>&1
   exit /b 0
 )
 
@@ -54,7 +54,7 @@ if exist "logs\stop.flag" (
 )
 echo.
 echo   [!] 控制台意外退出，3 秒后自动重启（Ctrl+C 可强制停止）...
-timeout /t 3 /nobreak >nul
+ping -n 4 127.0.0.1 >nul 2>&1
 goto LOOP
 
 :END

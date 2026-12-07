@@ -19,7 +19,7 @@ for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do (
   set "IP=!IP: =!"
   echo !IP! | findstr /r "^192\.168\. ^10\.0\. ^172\.1[6-9]\. ^172\.2[0-9]\. ^172\.3[01]\." >nul && set "LANIP=!IP!"
 )
-if not defined LANIP set "LANIP=192.168.1.100"
+if not defined LANIP set "LANIP=192.168.31.158"
 
 netsh advfirewall firewall show rule name="LLM Studio 8765" >nul 2>&1
 if errorlevel 1 netsh advfirewall firewall add rule name="LLM Studio 8765" dir=in action=allow protocol=TCP localport=8765 >nul 2>&1
@@ -43,7 +43,7 @@ netstat -ano | findstr ":8765" | findstr "LISTENING" >nul 2>&1
 if not errorlevel 1 (
   echo   服务已在运行，直接打开浏览器...
   start "" "http://%LANIP%:8765/"
-  timeout /t 2 /nobreak >nul
+  ping -n 3 127.0.0.1 >nul 2>&1
   exit /b 0
 )
 
@@ -66,7 +66,7 @@ if exist "logs\stop.flag" (
 )
 echo.
 echo   [!] 控制台意外退出，3 秒后自动重启（Ctrl+C 可强制停止）...
-timeout /t 3 /nobreak >nul
+ping -n 4 127.0.0.1 >nul 2>&1
 goto LOOP
 
 :END
