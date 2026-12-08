@@ -60,7 +60,7 @@ def build(out, target, args, workdir, icon, desc):
 
 if __name__ == "__main__":
     WSCRIPT = r"C:\Windows\System32\wscript.exe"
-    ROOT = r"J:\LLM-Studio"
+    ROOT = Path(__file__).resolve().parent.parent
     VBS = ROOT + r"\launch.vbs"
     ICO = ROOT + r"\assets\llm-studio.ico"
 

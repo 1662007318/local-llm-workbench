@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """生成 LLM Studio 应用图标：渐变圆角底 + 对话气泡 + 神经网络节点。
 输出 assets/llm-studio.ico(多尺寸) 与 assets/llm-studio.png。"""
+import tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
@@ -87,7 +88,7 @@ def main():
     img.save(ASSETS / "llm-studio.ico", sizes=sizes)
     # 预览
     img.resize((256, 256), Image.LANCZOS).convert("RGB").save(
-        Path("C:/Users/kk/AppData/Local/Temp/llm-studio-new-preview.png")
+        Path(tempfile.gettempdir()) / "llm-studio-new-preview.png"
     )
     print("saved:", ASSETS / "llm-studio.ico", ASSETS / "llm-studio.png")
 

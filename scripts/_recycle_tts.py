@@ -7,7 +7,7 @@ from ctypes import wintypes
 import os
 import sys
 
-ROOT = r"J:\LLM-Studio"
+ROOT = Path(__file__).resolve().parent.parent
 ITEMS = [
     os.path.join(ROOT, "models", ".venv-cosyvoice"),
     os.path.join(ROOT, "models", "CosyVoice2-0.5B"),

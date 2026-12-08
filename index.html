@@ -87,7 +87,9 @@ body[data-theme="sand"]{
 }
 *{box-sizing:border-box}
 /* html 也铺一层实底：任何毛玻璃/合成异常时最底层仍是深色，不会透出白底把整页冲淡 */
-html,body{height:100%;margin:0;background:var(--bg-base)}
+/* color-scheme:dark 让浏览器原生控件（select 下拉菜单/滚动条/日期框）也用深色渲染。
+   之前只给 select 自身设了浅色文字，展开的菜单仍是系统默认的白底 → 白底浅字看不清。 */
+html,body{height:100%;margin:0;background:var(--bg-base);color-scheme:dark}
 body{
   font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; color:var(--text);
   background:
@@ -242,7 +244,7 @@ body.focus-mode .shell{grid-template-columns:minmax(0,1fr) 7px var(--cfg-w,320px
 .main{position:relative;background:rgba(10,9,20,.35)}
 .jump-bottom{
   /* 停在「模型名栏」上方：高度随输入框拖拽高度变化，不再压住 route-bar */
-  position:absolute;right:34px;bottom:calc(var(--input-h,64px) + 112px);z-index:8;
+  position:absolute;right:34px;bottom:calc(var(--input-h,26px) + 112px);z-index:8;
   border:1px solid rgba(56,214,232,.45);background:rgba(24,22,42,.9);backdrop-filter:blur(12px);
   color:var(--cyan);border-radius:20px;padding:7px 15px;font-size:11px;font-weight:800;cursor:pointer;
   opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s;box-shadow:0 6px 20px rgba(0,0,0,.4);
@@ -287,20 +289,7 @@ body.focus-mode .shell{grid-template-columns:minmax(0,1fr) 7px var(--cfg-w,320px
   border-radius:var(--r);padding:14px 17px;font-size:13.5px;line-height:1.75;
   background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 }
-/* 右下角复制：平时半透明，鼠标进气泡就亮；长回复不用滚回顶部 */
-.bubble-copy{
-  position:absolute;right:8px;bottom:8px;height:22px;padding:0 9px;border-radius:7px;
-  border:1px solid rgba(255,255,255,.16);background:rgba(18,16,30,.86);color:var(--dim);
-  font-size:9.5px;font-weight:800;letter-spacing:.2px;cursor:pointer;font-family:inherit;
-  transition:.15s;opacity:.4;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-}
-.bubble:hover .bubble-copy{opacity:1}
-.bubble-copy:hover{color:#fff;border-color:rgba(56,214,232,.6);background:rgba(56,214,232,.2)}
-.bubble-copy.done{color:#5fe0c4;border-color:rgba(47,201,166,.7);opacity:1}
-/* 给右下角按钮让位，避免压住 token 角标 / 最后一行正文 */
-.usage-badge{padding-right:64px}
-.bubble:has(.bubble-copy){padding-bottom:32px}
+/* 复制按钮只在消息头保留一个，气泡底部不再留白（之前为右下角绝对定位的按钮预留 32px，显得空一大块） */
 .msg.user .bubble{background:linear-gradient(135deg,rgba(56,176,232,.14),rgba(145,108,245,.1));border-color:rgba(56,176,232,.25)}
 .bubble pre{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:var(--rs);padding:12px;overflow-x:auto;font-size:12px}
 /* 代码块：顶栏放语言标签 + 复制按钮，不用手动选中 */
@@ -328,21 +317,14 @@ body.focus-mode .shell{grid-template-columns:minmax(0,1fr) 7px var(--cfg-w,320px
   border-top:1px dashed rgba(255,255,255,.12);
   font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;
 }
+/* 整排角标统一配色：标签用正文色、数字加粗白字，不再一个角标一种颜色 */
 .usage-badge span{
-  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:2px 7px;white-space:nowrap;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:2px 7px;white-space:nowrap;
+  color:var(--text);
 }
-.usage-badge span:first-child{border-color:rgba(56,214,232,.38);color:var(--cyan)}
-.usage-badge span:nth-child(2){border-color:rgba(145,108,245,.4);color:#b79cff}
-.usage-badge span:nth-child(3){border-color:rgba(242,105,164,.4);color:#ff8fbd}
-/* 速度与耗时原来用的是灰(--mute)，10px 小字在深底上几乎看不见 → 单独配色 */
-.usage-badge span:nth-child(4){border-color:rgba(255,180,84,.4);color:var(--amber)}
-.usage-badge span:nth-child(5){border-color:rgba(47,201,166,.4);color:#5fe0c4}
-/* 输出字数：放最后但用固定配色，不受前面角标数量变化影响 */
-.usage-badge span.out-count{border-color:rgba(56,214,232,.5);color:#8fe6f5;background:rgba(56,214,232,.1)}
-/* 输出速度（tok/s · 字/s）跟在字数后面，橙色高亮，别被 chip 样式框住 */
 .usage-badge span.out-speed{
   background:none;border:0;border-radius:0;padding:0;margin-left:6px;
-  color:var(--amber);font-weight:800;font-variant-numeric:tabular-nums;
+  color:var(--text);font-weight:800;font-variant-numeric:tabular-nums;
 }
 .usage-badge b{color:#fff;font-weight:800}
 /* 每条回复来自哪个模型（本地/云端 + 模型名），方便回看历史时确认 */
@@ -383,15 +365,15 @@ body.focus-mode .shell{grid-template-columns:minmax(0,1fr) 7px var(--cfg-w,320px
   box-shadow:0 12px 40px rgba(0,0,0,.35);
 }
 .composer textarea{
-  width:100%;min-height:40px;max-height:52vh;resize:vertical;border:0;outline:0;background:transparent;
+  width:100%;min-height:24px;max-height:52vh;resize:vertical;border:0;outline:0;background:transparent;
   color:var(--text);font-size:13px;line-height:1.55;font-family:inherit;padding:2px 0;
-  height:var(--input-h,64px);
+  height:var(--input-h,26px);
 }
 .composer textarea::-webkit-resizer{color:var(--violet);background:transparent}
 /* 输入框顶部拖拽把手：明显、好抓，拖动实时改高度并记住（原生 resizer 太小看不见） */
 .input-grip{
-  height:14px;display:flex;align-items:center;justify-content:center;cursor:ns-resize;
-  margin:-2px 0 3px;border-radius:7px;touch-action:none;opacity:.42;transition:opacity .15s,background .15s;
+  height:9px;display:flex;align-items:center;justify-content:center;cursor:ns-resize;
+  margin:-2px 0 2px;border-radius:6px;touch-action:none;opacity:.42;transition:opacity .15s,background .15s;
 }
 .input-grip:hover,.input-grip.drag{opacity:1;background:rgba(145,108,245,.14)}
 .input-grip::before{
@@ -1107,6 +1089,8 @@ html[data-layout="phone"] .runner-row.quick-ctx .ctx-presets{gap:4px;margin-top:
 .mrow .ch.s{color:#ffcf8a;background:rgba(255,180,84,.13);border-color:rgba(255,180,84,.42)}
 .mrow .ch.a{color:#8ff0d8;background:rgba(47,201,166,.13);border-color:rgba(47,201,166,.42)}
 .mrow .ch.t{color:#b9b3d0;background:rgba(255,255,255,.045);border-color:var(--line)}
+/* MTP：本机实测确认自带 MTP 层才显示（不靠文件名猜），用亮绿区别于普通标签 */
+.mrow .ch.mtp{color:#7ef0b6;background:rgba(47,201,166,.16);border-color:rgba(47,201,166,.55);font-weight:800}
 .mrow .ch.w{color:#ffb454;background:rgba(255,180,84,.18);border-color:rgba(255,180,84,.62)}
 .mrow .ch.p{color:#7ef0b6;background:rgba(47,201,166,.14);border-color:rgba(47,201,166,.45)}
 .mrow .ch.hot{color:#fff;background:linear-gradient(135deg,#f269a4,#916cf5);border-color:transparent}
@@ -1565,12 +1549,12 @@ html[data-layout="phone"] .top-ico .btn-mini{
    这些整块按钮都藏没了。 */
 .top-ico .btn-mini{display:none}
 html[data-layout="phone"] .composer{margin:0 8px 5px;padding:5px 8px 6px}
-/* 手机上输入框压到 48px（约 1/17 屏），别把聊天区挤没 */
+/* 手机上输入框默认也只要一行，别把聊天区挤没 */
 html[data-layout="phone"] .composer textarea{
-  height:min(var(--input-h,48px),20vh)!important;max-height:20vh;min-height:36px;
+  height:min(var(--input-h,26px),20vh)!important;max-height:20vh;min-height:24px;
 }
 /* 拖拽把手在手机上更薄 */
-html[data-layout="phone"] .input-grip{height:9px;margin:-1px 0 1px}
+html[data-layout="phone"] .input-grip{height:7px;margin:-1px 0 1px}
 html[data-layout="phone"] .input-grip::before{width:36px;height:3px}
 html[data-layout="phone"] .novel-bar{margin:0 8px 6px}
 html[data-layout="phone"] .nv-side{flex-basis:0;display:none}   /* 摘要栏收起，正文占满 */
@@ -1674,6 +1658,25 @@ html[data-layout="phone"] .runner-row.row2 label{flex:1 1 calc(50% - 3px);min-wi
 .ls-step .ls-pick #cboxEngine{flex:1 1 auto;width:auto;margin-top:0}   /* ID 选择器，专门覆盖旧的 #cboxEngine width:100% */
 .ls-add-engine{flex:0 0 auto;border:1px solid var(--line);background:var(--glass-2);color:var(--dim);border-radius:8px;padding:0 9px;height:36px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;transition:.15s}
 .ls-add-engine:hover{border-color:var(--cyan);color:var(--text)}
+/* 后端更新：国内镜像 + 多线程下载 */
+.ls-upd-engine{flex:0 0 auto;border:1px solid rgba(47,201,166,.4);background:rgba(47,201,166,.1);color:#7ef0d0;border-radius:8px;padding:0 9px;height:36px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;transition:.15s}
+.ls-upd-engine:hover{border-color:var(--green);background:rgba(47,201,166,.2)}
+.bu-panel{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+.bu-panel.show{display:flex}
+.bu-box{width:min(520px,92vw);max-height:86vh;overflow:auto;background:var(--glass-2);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.bu-box h3{margin:0 0 6px;font-size:16px;color:var(--text)}
+.bu-sub{font-size:11px;color:var(--dim);margin-bottom:14px;line-height:1.6}
+.bu-row{display:flex;align-items:center;gap:8px;margin:9px 0;flex-wrap:wrap}
+.bu-row label{font-size:11px;color:var(--dim);min-width:62px}
+.bu-row select,.bu-row input{flex:1;min-width:120px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 9px;font-size:12px;font-family:inherit}
+/* 双保险：少数浏览器不认 color-scheme，直接给 option 上深底浅字，避免白底浅字 */
+select option{background:#262238;color:#f5f4f0}
+.bu-btn{border:1px solid rgba(47,201,166,.5);background:rgba(47,201,166,.2);color:#7ef0d0;border-radius:9px;padding:9px 16px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+.bu-btn:disabled{opacity:.45;cursor:not-allowed}
+.bu-btn.ghost{border-color:var(--line);background:rgba(255,255,255,.04);color:var(--dim)}
+.bu-prog{height:9px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin:12px 0 6px}
+.bu-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .3s}
+.bu-msg{font-size:11px;color:var(--dim);min-height:18px}
 .ls-auto{flex:0 0 auto;font-size:10.5px;color:var(--mute);white-space:nowrap}
 .ls-state{flex:0 0 auto;font-size:10px;font-weight:800;padding:4px 9px;border-radius:8px;white-space:nowrap;
   border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--mute)}
@@ -1808,11 +1811,11 @@ html[data-layout="phone"] .runner-row.row2 label{flex:1 1 calc(50% - 3px);min-wi
 <div class="topbar">
   <div class="brand">
     <div class="brand-mark">AI</div>
-    <div class="brand-name"><span class="bn-full">本地模型工作台</span><span class="bn-mini">本地模型</span><small>llama.cpp · 多引擎 · 版本 12-07 06:45</small></div>
+    <div class="brand-name"><span class="bn-full">本地模型工作台</span><span class="bn-mini">本地模型</span><small>llama.cpp · 多引擎 · 版本 12-08 08:47</small></div>
   </div>
   <div class="top-spacer"></div>
   <div class="stat model-stat" id="modelStat" title="这条对话实际发送到的模型"><span class="dot" id="dot"></span><span class="ms-mode" id="statMode">本地</span><span id="statModel">连接中…</span></div>
-  <div class="stat tps">吞吐 <b id="statTps">—</b> t/s</div>
+  <div class="stat tps" title="生成中的 ≈ 数值为字符估算；生成完成后自动替换为后端实测的真实 token/s">吞吐 <b id="statTps">—</b> t/s</div>
   <div class="stat vram" title="GPU显存占用">显存 <b id="statVram" style="color:var(--pink)">—</b></div>
   <div class="stat mem" title="后端进程内存">内存 <b id="statMem" style="color:var(--amber)">—</b></div>
   <div class="stat ctx-stat" title="当前会话占用的上下文 / 窗口总量" style="gap:9px">
@@ -2018,15 +2021,16 @@ html[data-layout="phone"] .runner-row.row2 label{flex:1 1 calc(50% - 3px);min-wi
                 <div class="tgl" id="tglFa" title="切换 Flash Attention"></div>
               </div>
               <div class="acc-row col">
-                <div class="acc-txt"><b>投机解码加速</b><small>先猜后续几个词、一次校验，输出不变只是更快。<b>通用</b>：ngram 从已生成文本建索引，任何模型都能用（本机实测 4B 约 30→94 t/s）；<b>MTP</b>：需文件名含 MTP 的模型；关闭：不用加速</small></div>
+                <div class="acc-txt"><b>投机解码加速</b><small>先猜后续几个词、一次校验，输出不变只是更快。<b>通用</b>：ngram 从已生成文本建索引，任何模型都能用；<b>MTP</b>：需模型自带 MTP 层；关闭：不用加速</small></div>
                 <div class="spec-picks" id="specPicks">
                   <button type="button" data-spec="ngram-mod" title="通用投机解码，任何模型都可用，无需 draft 模型">通用 · 推荐</button>
-                  <button type="button" data-spec="draft-mtp" title="需模型自带 MTP 头；普通模型会启动失败并自动关掉">MTP</button>
+                  <button type="button" data-spec="draft-mtp" title="需模型自带 MTP 层；检测结果见下方">MTP</button>
                   <button type="button" data-spec="" title="关闭投机解码">关闭</button>
                 </div>
+                <small id="mtpCapHint" style="color:var(--muted);display:block;margin-top:5px">MTP 支持：运行一次后自动检测</small>
               </div>
               <div class="acc-row col">
-                <div class="acc-txt"><b>KV 缓存精度</b><small>Q8：显存占用减半，质量几乎不变；F16：最准但更占显存；Q4：最省，能开更长上下文，质量略降</small><small style="color:var(--amber);display:block;margin-top:3px">⚠ 部分模型不支持量化 KV（Q8/Q4），后端会自动回落到 F16；以启动日志为准</small></div>
+                <div class="acc-txt"><b>KV 缓存精度</b><small>Q8：显存占用减半，质量几乎不变；F16：最准但更占显存；Q4：最省，能开更长上下文，质量略降</small><small id="kvCapHint" style="color:var(--muted);display:block;margin-top:3px">KV 实际精度：运行一次后自动检测</small></div>
                 <div class="kv-picks" id="kvPicks">
                   <button type="button" data-kv="q8_0">Q8 推荐</button>
                   <button type="button" data-kv="f16">F16 最准</button>
@@ -2600,6 +2604,37 @@ function md(s){
   h = h.split(/\n{2,}/).map(p=>/^<(pre|div|h\d|ul|ol|li)/.test(p)?p:'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
   return h;
 }
+/* 不同模型/后端吐思考的格式不一样：
+   - 标准：后端放 reasoning_content，正文只有答案（正常走 m.reasoning）
+   - K2 / SenseNova 等：思考直接混在 content 里，标签各异且后端没解析成 reasoning_content
+     <think>…</think>、<|imthink_fast>…</|imthink_fast>、<|im_start|>reasoning…<|im_start|>assistant 等
+   这里统一把这些"正文里的思考标签"抽出来当思考块显示，避免原始标签和英文草稿糊在答案里。
+   返回 {body, inlineReason}；流式时未闭合标签也算思考，跟着长高。*/
+function splitInlineReason(text){
+  let body=String(text||'');
+  let reason='';
+  // 成对标签：（内容）→ 抽出；用 [\s\S] 跨行；大小写不敏感
+  const pairs=[
+    /<think>([\s\S]*?)<\/think>/gi,
+    /<\|imthink_fast\|>([\s\S]*?)(?:<\/\|imthink_fast\|>|<\|imthink_fast\|>)/gi,
+    /<\|im_start\|>reasoning\s*\n?([\s\S]*?)<\|im_end\|>/gi,
+    /<\|begin_of_thought\|>([\s\S]*?)<\|end_of_thought\|>/gi
+  ];
+  for(const re of pairs){
+    body=body.replace(re,(all,inner)=>{ reason+=(reason?'\n\n':'')+inner.trim(); return ' '; });
+  }
+  // 未闭合的开标签（流式中还在输出思考）：把标签后的全部内容当思考，正文先留空
+  const openRe=/<think>|<\|imthink_fast\|>|<\|im_start\|>reasoning\s*\n?|<\|begin_of_thought\|>/i;
+  const om=openRe.exec(body);
+  if(om){
+    reason+=(reason?'\n\n':'')+body.slice(om.index+om[0].length).trim();
+    body=body.slice(0,om.index);
+  }
+  // 收尾清掉残留的闭标签
+  body=body.replace(/<\/?think>|<\/?\|?imthink_fast\|?>|<\|im_end\|>|<\|end_of_thought\|>/gi,'').trim();
+  reason=reason.replace(/<\/?think>|<\/?\|?imthink_fast\|?>|<\|im_end\|>|<\|end_of_thought\|>/gi,'').trim();
+  return {body, inlineReason:reason.trim()};
+}
 // 组装一条消息的气泡内容（含思考过程折叠块）。流式更新与静态渲染共用，保证一致。
 function bubbleHTML(m, streaming){
   if(m.role==='summary'){
@@ -2609,10 +2644,13 @@ function bubbleHTML(m, streaming){
   }
   if(m.role==='user') return esc(m.text).replace(/\n/g,'<br>');
   let h='';
+  // 把正文里混着的思考标签（<think> / <|imthink_fast> 等）抽出来，和后端 reasoning_content 合并
+  const split=splitInlineReason(m.text||'');
+  const allReason=[m.reasoning,split.inlineReason].filter(Boolean).join('\n\n');
   // 思考模式关掉时不展示思考块（防止某些模型/旧后端仍吐 reasoning_content）
-  if(m.reasoning && thinkVisible()){
-    h+='<details class="think"'+(streaming?' open':'')+'><summary>🧠 思考过程 <span>'+m.reasoning.length+' 字</span></summary>'
-      +'<div class="think-body">'+esc(m.reasoning).replace(/\n/g,'<br>')+'</div></details>';
+  if(allReason && thinkVisible()){
+    h+='<details class="think"'+(streaming?' open':'')+'><summary>🧠 思考过程 <span>'+allReason.length+' 字</span></summary>'
+      +'<div class="think-body">'+esc(allReason).replace(/\n/g,'<br>')+'</div></details>';
   }
   // 工具调用过程（可折叠角标）
   if(m.toolCalls && m.toolCalls.length){
@@ -2626,38 +2664,44 @@ function bubbleHTML(m, streaming){
       h+=toolCallHTML(Object.assign({open:streaming},tc));
     }
   }
-  // 思考模式关闭时：即使模型在正文里吐了 ... 也剔掉，保证界面上看不到思考
-  let body=m.text||'';
+  // 正文已经过 splitInlineReason 剥离思考标签；思考模式关闭时把抽出的思考也一并丢掉
+  let body=split.body;
   if(!thinkVisible()) body=body.replace(/[\s\S]*?<\/think>/gi,'').replace(/<\/?think>/gi,'').trim();
   h+=md(body);
   if(streaming) h+='<span class="cursor"></span>';
   // 输出字数：正文字符数（含标点/换行），中文按字算；跟随流式渲染实时增长
   const outChars=(body||'').replace(/\s/g,'').length;
-  const outTok=Math.round(((body||'').match(/[\u4e00-\u9fa5]/g)||[]).length*1.3
-                          +(outChars-((body||'').match(/[\u4e00-\u9fa5]/g)||[]).length)*0.35);
-  // 实时速度：token/s 有后端真实 timings 就用真实值，流式中用估算；
+  // Qwen 类分词器实测：中文约 0.6 token/字（1 token ≈ 1.7 汉字），英文约 0.28 token/字符
+  const outTok=Math.round(((body||'').match(/[\u4e00-\u9fa5]/g)||[]).length*0.6
+                          +(outChars-((body||'').match(/[\u4e00-\u9fa5]/g)||[]).length)*0.28);
+  // 实时速度：有后端真实 timings 用真实值；流式中只有字符估算，加 ≈ 区分。
   // 字/s = 已输出字数 ÷ 从首个 token 到现在的耗时（太短不显示，避免数字乱跳）
-  const spTps=(m.timings&&m.timings.predictPerSec>0)?m.timings.predictPerSec:(Number(m.tps)||0);
+  const hasRealTps=!!(m.timings&&m.timings.predictPerSec>0);
+  const spTps=hasRealTps?m.timings.predictPerSec:(Number(m.tps)||0);
   const spSec=Number(m.genSec)||0;
   const spCps=spSec>=0.5? outChars/spSec : 0;
-  const speedTxt=(spTps>0?'⚡ '+spTps.toFixed(1)+' tok/s':'')+(spCps>0?(spTps>0?' · ':'')+spCps.toFixed(1)+' 字/s':'');
-  const outBadge=`<span class="out-count" title="本条回答输出 ${outChars} 字（不含空白），约 ${outTok} token。速度按生成阶段计算：tok/s 含思考内容，字/s 只算正文">📝 输出 <b>${outChars}</b> 字${speedTxt?'<span class="out-speed">'+speedTxt+'</span>':''}</span>`;
-  // 回答末尾角标：本条回复占用的上下文 token + 生成速度
+  const speedTxt=(spTps>0?(hasRealTps?'':'≈ ')+spTps.toFixed(1)+' tok/s':'')+(spCps>0?(spTps>0?' · 折合 ':'')+spCps.toFixed(1)+' 字/s':'');
+  // 两个速度是同一段生成时间的两种单位：tok/s 来自后端实测，字/s = 字数÷同一段时间。
+  // Qwen 分词器中文效率高（实测 1 token≈1.7 汉字），所以「字/s > tok/s」是正常的，不是算错。
+  const cpt=spTps>0&&spCps>0?(spCps/spTps):0;
+  const speedTitle=spTps>0
+    ? `token/s 是后端实测；字/s 按同一段生成时间换算。本模型约 1 token = ${cpt.toFixed(1)} 个汉字（中文 BPE 压缩率高，不是 1 字占 1~2 token）`
+    : `按已输出字数 ÷ 生成耗时估算 ${spCps.toFixed(1)} 字/s`;
+  const outBadge=`<span class="out-count" title="本条回答输出 ${outChars} 字（不含空白），约 ${outTok} token。带 ≈ 的是估算值，生成完成后显示后端实测值">输出 <b>${outChars}</b> 字${speedTxt?'<span class="out-speed" title="'+speedTitle+'">'+speedTxt+'</span>':''}</span>`;
+  // 回答末尾角标：本条回复占用的上下文 token + 生成速度（纯文字，不用图标）
   if(m.usage){
     const u=m.usage, t=m.timings||{};
     h+=`<div class="usage-badge" title="本条回答消耗的 token 与速度">
-      <span title="本条输入的 token（上下文）">📥 上下文 <b>${u.prompt}</b></span>
-      <span title="本条回答生成的 token">📤 生成 <b>${u.completion}</b></span>
-      <span title="合计">Σ <b>${u.total}</b></span>
-      ${t.promptMs?`<span title="提示词处理耗时">⏱ ${Math.round(t.promptMs)}ms</span>`:''}
+      <span title="本条输入的 token（上下文）">上下文 <b>${u.prompt}</b> token</span>
+      <span title="本条回答生成的 token">生成 <b>${u.completion}</b> token</span>
+      <span title="合计 token = 上下文 token + 生成 token">合计 <b>${u.total}</b> token</span>
+      ${t.promptMs?`<span title="提示词处理耗时">耗时 <b>${Math.round(t.promptMs)}</b>ms</span>`:''}
       ${outBadge}
     </div>`;
   }else if(outChars){
     // 没有 usage 数据（云端/手动导入等）也要显示输出字数
     h+=`<div class="usage-badge">${outBadge}</div>`;
   }
-  // 右下角复制：和消息头右上角那个功能一致，长回复不用滚回顶上去点
-  if(!streaming && body.trim()) h+='<button type="button" class="bubble-copy" title="复制这条回复">⧉ 复制</button>';
   return h;
 }
 function curConv(){ return convs.find(c=>c.id===curId) || null; }
@@ -2724,8 +2768,10 @@ function exportConv(c, format){
   } else {
     txt='# '+(c.title||'会话')+'\n\n'+c.msgs.map(m=>{
       let s='## '+(m.role==='user'?'你':'模型')+' · '+(m.time||'')+'\n\n';
-      if(m.reasoning) s+='<details><summary>思考过程</summary>\n\n'+m.reasoning+'\n\n</details>\n\n';
-      return s+(m.text||'');
+      const sp=splitInlineReason(m.text||'');
+      const rs=[m.reasoning,sp.inlineReason].filter(Boolean).join('\n\n');
+      if(rs) s+='<details><summary>思考过程</summary>\n\n'+rs+'\n\n</details>\n\n';
+      return s+sp.body;
     }).join('\n\n---\n\n');
     ext='md'; mime='text/markdown';
   }
@@ -3282,13 +3328,31 @@ function bindCfg(){
 }
 
 /* ============ 运行控制（自建后端） ============ */
+// 全量模型能力探测结果（key=模型全路径）：运行一次后由服务端探测并缓存。
+// 模型列表的 MTP 徽标只认这里的实测值，绝不靠文件名猜。
 const CTRL='/api';
+let MODEL_CAPS={}, MODEL_CAPS_SIG='';
+const ctrlCapsKey=p=>String(p||'').replace(/\\/g,'/').toLowerCase();
+async function loadModelCaps(){
+  try{
+    const j=await ctrlGet('/status');
+    if(j && j.capsMap && typeof j.capsMap==='object'){ MODEL_CAPS=j.capsMap; MODEL_CAPS_SIG=JSON.stringify(j.capsMap); }
+  }catch(e){}
+}
+// 查某模型实测能力：路径大小写/斜杠归一化后再比对
+function modelCapsOf(path){
+  if(!path) return null;
+  const k=ctrlCapsKey(path);
+  for(const key in MODEL_CAPS){ if(ctrlCapsKey(key)===k) return MODEL_CAPS[key]; }
+  return null;
+}
 async function ctrlGet(path){ const r=await fetch(CTRL+path,{cache:'no-store'}); return r.json(); }
 async function ctrlPost(path,body){
   const r=await fetch(CTRL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
   return r.json();
 }
 async function loadRunModels(force){
+  await loadModelCaps();   // 先拿全量实测能力，MTP 徽标要按它渲染（不能靠文件名猜）
   try{
     const j=await ctrlGet('/models'+(force?'?force=1':''));
     const sel=document.getElementById('runModel');
@@ -3376,7 +3440,7 @@ function parseModelName(name){
   const params=(n.match(/(\d+(?:\.\d+)?)\s*B\b/i)||[])[1]||'';
   const quant=(n.match(/\b(IQ\d_[A-Z0-9]+|Q\d_K_[A-Z]|Q\d_K|Q\d_[A-Z]|Q\d|PTQ\d+(?:_\d+)?|F16|F32|BF16)\b/i)||[])[1]||'';
   const tags=[];
-  if(/MTP/i.test(n)) tags.push('MTP');
+  // MTP 不再靠文件名猜：只有实际运行探测过、确认自带 MTP 层才显示（见 modelBits 里的 capsMap）
   if(/uncensor|heretic|defiant|abliterated/i.test(n)) tags.push('去审查');
   if(/VL|vision|multimodal/i.test(n)) tags.push('视觉');
   if(/image|flux|sd-|sdxl/i.test(n)) tags.push('绘图');
@@ -3384,8 +3448,12 @@ function parseModelName(name){
   if(/instruct|it[-_]|-it\b/i.test(n)) tags.push('Instruct');
   return {arch, params:params?params+'B':'?', quant:quant||'?', tags};
 }
-/* 模型排序：参数大→小（默认）/ 小→大 / 体积大→小 / 名称。模型一多、名字又像，排序比列表本身更重要 */
-let MODEL_SORT=(()=>{ try{ return localStorage.getItem('llmfront.modelSort')||'params-desc'; }catch(e){ return 'params-desc'; } })();
+/* 模型排序：参数↓/↑、体积↓/↑、名称。同组只用一个按钮，点一下切换正序/反序 */
+let MODEL_SORT=(()=>{
+  let v='params-desc'; try{ v=localStorage.getItem('llmfront.modelSort')||v; }catch(e){}
+  if(v==='name') v='name-asc';   // 旧值迁移
+  return v;
+})();
 function modelMeta(m){
   const p=parseModelName(m&&m.name);
   const realB=(m&&m.params)?m.params/1e9:0;   // GGUF 张量表算出的真实参数量
@@ -3397,7 +3465,9 @@ function sortModels(list){
   const byName=(a,b)=>a.k.name.localeCompare(b.k.name);
   if(MODEL_SORT==='params-asc')      arr.sort((a,b)=>a.k.n-b.k.n||a.k.size-b.k.size||byName(a,b));
   else if(MODEL_SORT==='size-desc')  arr.sort((a,b)=>b.k.size-a.k.size||b.k.n-a.k.n||byName(a,b));
-  else if(MODEL_SORT==='name')       arr.sort(byName);
+  else if(MODEL_SORT==='size-asc')   arr.sort((a,b)=>a.k.size-b.k.size||a.k.n-b.k.n||byName(a,b));
+  else if(MODEL_SORT==='name-asc')   arr.sort(byName);
+  else if(MODEL_SORT==='name-desc')  arr.sort((a,b)=>byName(b,a));
   else                               arr.sort((a,b)=>b.k.n-a.k.n||b.k.size-a.k.size||byName(a,b));
   return arr.map(x=>x.m);
 }
@@ -3759,6 +3829,15 @@ function setResMode(real){
 async function pollRunState(){
   try{
     const j=await ctrlGet('/status');
+    // 同步全量模型能力探测结果；某模型探测完成后签名变化 → 重渲染列表让 MTP 徽标出现
+    if(j && j.capsMap && typeof j.capsMap==='object'){
+      const sig=JSON.stringify(j.capsMap);
+      if(sig!==MODEL_CAPS_SIG){
+        MODEL_CAPS_SIG=sig; MODEL_CAPS=j.capsMap;
+        const menu=document.getElementById('cboxModelMenu'); if(menu) menu.dataset.sig='';
+        try{ syncCbox(); }catch(e){}
+      }
+    }
     const el=document.getElementById('runState');
     const online=j.backend && j.backend.online;
     // 后端真实状态缓存给「当前生效模型」条用：它才是"到底跑没跑、跑的是哪个"的唯一依据
@@ -3811,6 +3890,39 @@ async function pollRunState(){
         +(mismatch?('\n\n⚠ 后端实际加载：'+String(loadedModel).split(/[\\/]/).pop()+'\n下拉里选的是另一个模型，点「▶ 启动模型」才会真正切换'):''))
       : ((j.lastExit && j.lastExit.hint) ? j.lastExit.hint : '');
     setResMode(!!j.running);
+    // 模型能力探测结果（KV 真实精度 / MTP 支持）：运行一次后确定，直接显示，不再写"以日志为准"
+    const caps=j.caps;
+    const kvHint=document.getElementById('kvCapHint');
+    if(kvHint){
+      if(caps && caps.kv){
+        const {k,v,ok}=caps.kv;
+        const ku=k.toUpperCase(), vu=v.toUpperCase();
+        if(ok){
+          kvHint.style.color='var(--green)';
+          kvHint.textContent=`KV 实际精度：${ku===vu?ku:ku+' / '+vu} 已生效（本机实测）`;
+        }else{
+          kvHint.style.color='var(--amber)';
+          kvHint.textContent=`KV 实际精度：已回落 ${ku}（此模型不支持量化 KV，Q8/Q4 无效）`;
+        }
+      }else{
+        kvHint.style.color='var(--muted)';
+        kvHint.textContent=online?'KV 精度检测中…（运行一次后自动确定）':'KV 精度：运行一次后自动检测';
+      }
+    }
+    const mtpHint=document.getElementById('mtpCapHint');
+    if(mtpHint){
+      if(caps && typeof caps.mtp==='boolean'){
+        mtpHint.style.color=caps.mtp?'var(--green)':'var(--muted)';
+        mtpHint.textContent=caps.mtp?'MTP 支持：此模型自带 MTP 层，可选 MTP 加速'
+          :'MTP 支持：此模型不含 MTP 层，请用「通用」模式';
+        // 不支持时给 MTP 按钮加禁用样式提示（仍可点，点失败会自动切回通用）
+        const mtpBtn=document.querySelector('#specPicks button[data-spec="draft-mtp"]');
+        if(mtpBtn) mtpBtn.title=caps.mtp?'此模型支持 MTP 加速':'此模型不支持 MTP（运行一次已确认），点它会启动失败并自动切回通用';
+      }else{
+        mtpHint.style.color='var(--muted)';
+        mtpHint.textContent='MTP 支持：运行一次后自动检测';
+      }
+    }
     // 每约 60 秒重扫一次引擎目录：LM Studio 里更新后端后，网页自动识别到新版本
     if(++enginePollTick>=15){ enginePollTick=0; loadEngines(true); }
     // 状态变化时提示一次（避免每4秒重复弹）
@@ -3997,7 +4109,7 @@ let PROVIDERS = [];
 /* ===== 云端模型规格表（服务商文档，2026-12-01 抄录）=====
    ctx = 上下文窗口；out = 单次最大输出；img = 是否支持图片输入；
    price = [输入, 缓存命中, 输出]，单位 美元 / 百万 token。
-   键统一用小写、去掉供应商前缀（各家 API 中转 / anthropic / openai / ...）来匹配，
+   键统一用小写、去掉供应商前缀（inferway/ anthropic/ openai/ ...）来匹配，
    这样同一模型换个供应商挂上来也能认出来。查不到就显示"—"，不乱猜。 */
 const CLOUD_MODEL_META = {
   'qwen3.8-27b-uncensored':  { ctx:256000, out:128000, img:true,  price:[0.35,0.07,2.10] },
@@ -4511,7 +4623,10 @@ function modelBits(v, opt){
   if(p.quant&&p.quant!=='?') ch+=`<span class="ch q" title="量化类型：同一模型数字越小越省显存、精度略降">${esc(p.quant)}</span>`;
   if(gb) ch+=`<span class="ch s" title="模型文件体积">${gb.toFixed(1)} GB</span>`;
   if(p.arch&&p.arch!=='?') ch+=`<span class="ch a" title="模型架构">${esc(p.arch)}</span>`;
-  if(mismatch) ch+=`<span class="ch w" title="文件名标称 ${esc(String(claimB))}B，实际参数 ${realB.toFixed(1)}B">名 ${esc(String(claimB))}B</span>`;
+  // MTP 徽标：只认实际运行探测的结果，不靠文件名猜。探测确认支持才显示绿标
+  const caps=modelCapsOf(v);
+  if(caps && caps.mtp===true) ch+=`<span class="ch mtp" title="本机实测：此模型自带 MTP 层，可用 MTP 投机解码加速">MTP</span>`;
+  if(mismatch) ch+=`<span class="ch w" title="文件名标称 ${esc(String(claimB))}B，张量表实际参数 ${realB.toFixed(1)}B（上方蓝色牌为实际值）">${esc(String(claimB))}B</span>`;
   (p.tags||[]).filter(t=>t!=='Instruct').slice(0,mismatch?1:2).forEach(t=>{ ch+=`<span class="ch t">${esc(t)}</span>`; });
   return {b:bTxt||'?', bCls:bTxt?'':'unk', chips:ch, full:nm, realB, claimB, mismatch, gb};
 }
@@ -4570,12 +4685,14 @@ function syncCbox(){
   // 本地放前面：云端动辄上百个，本地模型被挤到列表最底部很难找
   const items=(groups.local.length?gh('💻 本地模型',groups.local.length,'local')+groups.local.join(''):'')
     +(groups.cloud.length?gh('☁ 云端模型',groups.cloud.length,'cloud')+groups.cloud.join(''):'');
-  const sortBar=`<div class="cbox-sort">
-      <button data-sort="params-desc" class="${MODEL_SORT==='params-desc'?'on':''}" title="按参数量从大到小">大→小</button>
-      <button data-sort="params-asc" class="${MODEL_SORT==='params-asc'?'on':''}" title="按参数量从小到大">小→大</button>
-      <button data-sort="size-desc" class="${MODEL_SORT==='size-desc'?'on':''}" title="按文件体积从大到小">体积</button>
-      <button data-sort="name" class="${MODEL_SORT==='name'?'on':''}" title="按名称字母序">名称</button>
-    </div>`;
+  // 三个排序维度，各一个按钮；同按钮再点一次切换正序/反序，箭头显示当前方向
+  const sortBtn=(key,label)=>{
+    const dir=MODEL_SORT===key+'-desc'?'↓':(MODEL_SORT===key+'-asc'?'↑':'↕');
+    const active=MODEL_SORT.startsWith(key+'-');
+    const title=active?`当前${dir==='↓'?'降序':'升序'}，点击切换为${dir==='↓'?'升序':'降序'}`:`按${label}排序（再点一次切换正序/反序）`;
+    return `<button data-sort="${key}" class="${active?'on':''}" title="${title}">${label} ${dir}</button>`;
+  };
+  const sortBar=`<div class="cbox-sort">${sortBtn('name','名称')}${sortBtn('size','体积')}${sortBtn('params','参数')}</div>`;
   const sig=sel.options.length+'|'+(cur?cur.value:'')+'|'+MODEL_SORT+'|'+(PROVIDERS.length)+'|'+((PROVIDERS[0]&&PROVIDERS[0].available||[]).length)+'|'+CLOUD_PRICE_AT;
   if(menu.dataset.sig!==sig){
     menu.innerHTML=(lastModelList.length?sortBar:'')+(items||'<div class="cbox-empty">无模型</div>');
@@ -4675,7 +4792,11 @@ function initCbox(){
     const sBtn=e.target.closest('[data-sort]');
     if(sBtn && menu.contains(sBtn)){
       e.stopPropagation();   // 排序不关菜单（重建 DOM 后 target 会脱离文档，冒泡会被误判成"点外面"）
-      MODEL_SORT=sBtn.dataset.sort;
+      const sk=sBtn.dataset.sort;
+      // 同类按钮再点一次就翻方向；换一个维度则用该维度的默认方向
+      const curDir=MODEL_SORT===sk+'-desc'?'desc':(MODEL_SORT===sk+'-asc'?'asc':'');
+      const defDir=(sk==='name')?'asc':'desc';
+      MODEL_SORT=sk+'-'+(curDir?(curDir==='desc'?'asc':'desc'):defDir);
       try{ localStorage.setItem('llmfront.modelSort',MODEL_SORT); }catch(err){}
       applyModelSort();
       if(trig) placeCboxMenu(trig,menu);   // 列表高度变了，重新贴合
@@ -4799,10 +4920,65 @@ function bindRunner(){
     } else toast('应用失败：'+(sw.error||''));
     setTimeout(pollRunState,500);
   });
+/* ===== 后端更新：国内镜像 + 6 线程分块下载 ===== */
+let BU_RELEASES=[];
+async function openBackendUpdater(){
+  document.getElementById('buPanel').classList.add('show');
+  const tagSel=document.getElementById('buTag'), msg=document.getElementById('buMsg');
+  if(BU_RELEASES.length){ fillBuAssets(); return; }
+  tagSel.innerHTML='<option>正在查询最新版本…</option>'; msg.textContent='正在查询 GitHub Releases（镜像加速）…';
+  try{
+    const j=await ctrlGet('/backend/releases');
+    if(!j.ok) throw new Error(j.error||'查询失败');
+    BU_RELEASES=j.releases||[];
+    tagSel.innerHTML=BU_RELEASES.map(r=>`<option value="${esc(r.tag)}">${esc(r.tag)}（${r.assets.length} 个平台包）</option>`).join('');
+    fillBuAssets();
+    msg.textContent='自动测速选最快镜像，6 线程分块下载。';
+  }catch(e){ tagSel.innerHTML='<option>查询失败</option>'; msg.textContent='查询失败：'+e.message; }
+}
+function fillBuAssets(){
+  const tag=document.getElementById('buTag').value;
+  const r=BU_RELEASES.find(x=>x.tag===tag); if(!r) return;
+  const labels={'cuda-12.4':'NVIDIA CUDA 12.4（RTX 40 系推荐）','cuda-13.5':'NVIDIA CUDA 13.5（新驱动/新卡）','vulkan':'Vulkan（通用加速）','cpu':'纯 CPU'};
+  document.getElementById('buAsset').innerHTML=r.assets.map(a=>{
+    const key=(a.name.match(/win-(cuda-12\.4|cuda-13\.5|vulkan|cpu)-x64/)||[])[1]||'cpu';
+    return `<option value="${esc(a.name)}">${esc(labels[key]||key)} · ${(a.size/1048576).toFixed(0)}MB</option>`;
+  }).join('');
+}
+async function startBackendDownload(){
+  const btn=document.getElementById('buStart'), msg=document.getElementById('buMsg'), bar=document.getElementById('buBar');
+  const tag=document.getElementById('buTag').value, asset=document.getElementById('buAsset').value;
+  if(!/^b\d+$/.test(tag)||!asset){ toast('请先选择版本和加速类型'); return; }
+  btn.disabled=true; bar.style.width='0%'; msg.textContent='准备下载…';
+  try{
+    const j=await ctrlPost('/backend/download',{tag,asset});
+    if(!j.ok) throw new Error(j.error||'启动失败');
+    const poll=async()=>{
+      try{
+        const p=await ctrlGet('/backend/progress?id='+encodeURIComponent(j.id));
+        bar.style.width=(p.pct||0)+'%';
+        msg.textContent=`[${p.state}] ${p.msg||''}${p.mirror?' · 节点 '+p.mirror:''}`;
+        if(p.state==='done'){
+          msg.textContent='✅ '+p.msg+'。现在点「＋ 添加后端」选这个文件夹即可。';
+          btn.disabled=false; toast('后端下载完成'); loadEngines(true); return;
+        }
+        if(p.state==='error'){ msg.textContent='❌ '+p.msg; btn.disabled=false; return; }
+        setTimeout(poll,600);
+      }catch(e){ msg.textContent='进度查询失败：'+e.message; btn.disabled=false; }
+    };
+    poll();
+  }catch(e){ msg.textContent='启动下载失败：'+e.message; btn.disabled=false; }
+}
+
   document.getElementById('btnTune')?.addEventListener('click', tuneForHardware);
   document.getElementById('btnRefreshModels').addEventListener('click',()=>{ loadRunModels(true); toast('模型列表已刷新'); });
   document.getElementById('btnPickModel').addEventListener('click',()=>pickAndAdd());
   document.getElementById('btnPickEngine')?.addEventListener('click',()=>pickAndAddEngine());
+  document.getElementById('btnUpdateEngine')?.addEventListener('click',openBackendUpdater);
+  document.getElementById('buClose')?.addEventListener('click',()=>document.getElementById('buPanel').classList.remove('show'));
+  document.getElementById('buPanel')?.addEventListener('click',e=>{ if(e.target.id==='buPanel') e.currentTarget.classList.remove('show'); });
+  document.getElementById('buTag')?.addEventListener('change',fillBuAssets);
+  document.getElementById('buStart')?.addEventListener('click',startBackendDownload);
   document.getElementById('btnAddPath')?.addEventListener('click',()=>addModelPath(document.getElementById('addPathInput').value));
   document.getElementById('addPathInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter') addModelPath(e.target.value); });
 }
@@ -5057,7 +5233,7 @@ async function streamOnce(body, ai, onDelta){
         if(reason){ ai.reasoning+=reason; nTok+=estimateTokens(reason); }
         const sec=(performance.now()-firstAt)/1000;
         lastTps=sec>0?nTok/sec:0;
-        document.getElementById('statTps').textContent=lastTps.toFixed(1);
+        document.getElementById('statTps').textContent='≈ '+lastTps.toFixed(1);
         ai.tps=lastTps.toFixed(1);
         ai.genSec=sec;          // 供气泡角标算「字/秒」
         onDelta && onDelta();
@@ -5082,9 +5258,11 @@ async function streamOnce(body, ai, onDelta){
   ai.genSec=firstAt?(performance.now()-firstAt)/1000:total;
   // 口径统一：优先用后端返回的真实 timings（真实 token 数 ÷ 真实毫秒，只算生成阶段）
   // 前端 nTok 是按字符估算的、total 还含读提示词的 prefill 时间，只能当兜底
-  const realTps=(ai.timings && ai.timings.predictPerSec>0) ? ai.timings.predictPerSec : (total>0?(nTok/total):0);
+  const hasReal=(ai.timings && ai.timings.predictPerSec>0);
+  const realTps=hasReal ? ai.timings.predictPerSec : (total>0?(nTok/total):0);
+  ai.tpsEstimated=!hasReal;   // 气泡角标据此决定是否显示 ≈
   ai.tps=realTps>0?realTps.toFixed(1):'0';
-  const stEl=document.getElementById("statTps"); if(stEl) stEl.textContent=ai.tps;
+  const stEl=document.getElementById("statTps"); if(stEl) stEl.textContent=(hasReal?'':'≈ ')+ai.tps;
   const calls=[...toolAcc.values()].filter(x=>x.name);
   return { calls, total, nTok };
 }
@@ -5520,13 +5698,14 @@ function buildToolDefs(){
   if(auto) defs.push(MORE_TOOLS_DEF);
   return defs.length?defs:null;
 }
-// 估算文本 token 数：中文约 1.4 token/字，ASCII 约 0.28 token/字符（≈3.6 字符/token）
-// 用于"大约占多少上下文"的即时显示，后端离线时也能算；标注"约"避免当成精确值。
+// 估算文本 token 数（Qwen 类 BPE 分词器实测）：中文约 0.6 token/字（13 字→8 token），
+// ASCII 约 0.28 token/字符（≈3.6 字符/token）。原先中文写 1.4 是反的，导致流式 ≈ 速度
+// 比最终实测值高 2 倍多。用于"大约占多少上下文"的即时显示，后端离线时也能算。
 function estimateTokens(text){
   const s=String(text||'');
   let n=0;
   for(const ch of s){
-    n += /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch) ? 1.4 : 0.28;
+    n += /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch) ? 0.6 : 0.28;
   }
   return Math.round(n);
 }
@@ -8216,7 +8395,11 @@ function applyUI(){
   r.setProperty('--cfg-zoom',(ui.cfgZoom/100));
   r.setProperty('--chat-zoom',(ui.chatZoom/100));
   r.setProperty('--msg-w',(ui.msgW||100)+'%');
-  r.setProperty('--input-h',(ui.inputH||64)+'px');
+  // 输入框默认一行：64px 是旧版默认值，老配置里存着 64 的按新默认 26px 迁移
+  const ih=(ui.inputH===64?26:(ui.inputH||26));
+  r.setProperty('--input-h',ih+'px');
+  const _ti=document.getElementById('input');
+  if(_ti){ if(ih>26) _ti.dataset.manual='1'; else delete _ti.dataset.manual; }
   // 侧栏窄于 220px 时按钮文字会竖排挤成一团 → 加 narrow class 自动缩成图标。
   // 用实际渲染宽度（媒体查询会压缩到 190px），不能只看 ui.sideW，否则窄栏却不触发。
   document.body.classList.toggle('focus-mode',!!ui.focus);
@@ -8292,8 +8475,9 @@ function bindBoxHeights(){
       if(!dragging) return;
       const isPhone=document.documentElement.getAttribute('data-layout')==='phone';
       const max=Math.round(window.innerHeight*(isPhone?0.30:0.6));
-      const h=Math.max(40,Math.min(max,Math.round(startH+(startY-e.clientY))));
+      const h=Math.max(24,Math.min(max,Math.round(startH+(startY-e.clientY))));
       inp.style.height=h+'px';
+      inp.dataset.manual='1';   // 用户拖过之后不再自动缩回，尊重手动高度
       document.documentElement.style.setProperty('--input-h',h+'px');
     });
     document.addEventListener('mouseup',()=>{
@@ -8301,11 +8485,12 @@ function bindBoxHeights(){
       dragging=false; grip.classList.remove('drag');
       document.body.style.cursor=''; document.body.style.userSelect='';
       const h=Math.round(inp.getBoundingClientRect().height);
-      if(h>=40){ ui.inputH=h; save(); }
+      if(h>=24){ ui.inputH=h; save(); }
     });
     grip.addEventListener('dblclick',()=>{
-      inp.style.height='64px'; document.documentElement.style.setProperty('--input-h','64px');
-      ui.inputH=64; save(); toast('输入框高度已还原');
+      delete inp.dataset.manual;
+      inp.style.height='26px'; document.documentElement.style.setProperty('--input-h','26px');
+      ui.inputH=26; save(); toast('输入框高度已还原');
     });
   }
   const watch=(id,key,min)=>{
@@ -8568,21 +8753,6 @@ function init(){
       setTimeout(()=>{ if(cb.isConnected){ cb.textContent='复制'; cb.classList.remove('done'); } },1200);
       return;
     }
-    // 气泡右下角的「复制」：和右上角那个一样，复制整条回复
-    const bc=e.target.closest('.bubble-copy');
-    if(bc){
-      e.preventDefault(); e.stopPropagation();
-      const host=bc.closest('.msg');
-      const c=curConv();
-      const m=c && c.msgs[Number(host && host.dataset.mi)];
-      if(!m) return;
-      const ok=await copyText(m.text||'');
-      bc.textContent=ok?'✓ 已复制':'复制失败';
-      bc.classList.toggle('done',ok);
-      if(!ok) toast('复制失败，请手动选中这段内容再 Ctrl+C');
-      setTimeout(()=>{ if(bc.isConnected){ bc.textContent='⧉ 复制'; bc.classList.remove('done'); } },1200);
-      return;
-    }
     const b=e.target.closest('[data-regen]'); if(!b) return;
     e.preventDefault(); e.stopPropagation();
     regenerateAt(Number(b.dataset.regen));
@@ -8592,14 +8762,27 @@ function init(){
   inp.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(); }
   });
+  // 默认只显示一行；打字换行时自动长高（上限半屏），清空后自动缩回。
+  // 用户手动拖过把手后尊重其高度，不再自动收缩。
+  function fitInput(){
+    if(inp.dataset.manual==='1') return;
+    // 先按单行基准量内容高度，否则 CSS 变量还停在上次的多行高度，清空后缩不回去
+    inp.style.height='26px';
+    document.documentElement.style.setProperty('--input-h','26px');
+    const max=Math.round(window.innerHeight*0.52);
+    const h=Math.max(26,Math.min(max,inp.scrollHeight+2));
+    inp.style.height=h+'px';
+    document.documentElement.style.setProperty('--input-h',h+'px');
+  }
   // 字数 / token 估算 + 清空按钮显隐：所有修改输入框的地方都走这里
   function inpMeta(){
+    fitInput();
     const v=inp.value, n=v.length;
     const cnt=document.getElementById('inpCount'), clr=document.getElementById('btnClearInp');
     if(cnt){
-      // 中文约 1.3 token/字，英文约 0.3；粗略估算足够判断"是否占上下文"
+      // Qwen 实测：中文约 0.6 token/字、英文约 0.28；粗略估算足够判断"是否占上下文"
       const zh=(v.match(/[\u4e00-\u9fa5]/g)||[]).length;
-      const tok=Math.round(zh*1.3+(n-zh)*0.35);
+      const tok=Math.round(zh*0.6+(n-zh)*0.28);
       cnt.textContent=n+' 字 · ≈'+tok+' tok';
       cnt.classList.toggle('show',n>0);
       cnt.classList.toggle('warn',tok>=1500&&tok<4000);
@@ -9023,6 +9206,7 @@ document.getElementById('btnOpenLaunch')?.addEventListener('click',openLaunchShe
             </div>
           </div>
           <button class="ls-add-engine" id="btnPickEngine" title="选一个文件夹：里面所有含 llama-server.exe 的后端都会加入列表">＋ 添加后端</button>
+          <button class="ls-upd-engine" id="btnUpdateEngine" title="从国内镜像高速下载最新 llama.cpp 后端（自动测速 + 6 线程分块）">⇩ 更新后端</button>
         </div>
       </div>
     </div>
@@ -9092,6 +9276,21 @@ document.getElementById('btnOpenLaunch')?.addEventListener('click',openLaunchShe
         </div>
       </div>
     </div>
+  </div>
+</div>
+<!-- 后端更新弹窗：国内镜像 + 多线程下载 -->
+<div class="bu-panel" id="buPanel">
+  <div class="bu-box">
+    <h3>⇩ 更新后端</h3>
+    <div class="bu-sub">从国内镜像高速下载最新 llama.cpp 后端。自动测速选最快节点，6 线程分块下载；下载完解压到 engines 目录，点「添加后端」选那个文件夹即可加入列表。</div>
+    <div class="bu-row"><label>版本</label><select id="buTag"></select></div>
+    <div class="bu-row"><label>加速类型</label><select id="buAsset"></select></div>
+    <div class="bu-row" style="justify-content:flex-end;margin-top:14px">
+      <button class="bu-btn ghost" id="buClose">取消</button>
+      <button class="bu-btn" id="buStart">开始下载</button>
+    </div>
+    <div class="bu-prog"><i id="buBar"></i></div>
+    <div class="bu-msg" id="buMsg">选择版本和加速类型后开始下载</div>
   </div>
 </div>
 <script>init(); try{ buildLaunchSheet(); }catch(e){ console.warn('启动面板初始化失败：', e); }</script>

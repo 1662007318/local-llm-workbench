@@ -3,7 +3,7 @@
  * 通过 stdio 连接 MCP server（npx 启动的 Playwright / filesystem 等），
  * 使用 JSON-RPC 2.0 换行分隔协议：initialize → tools/list → tools/call。
  *
- * 配置独立于 LocModel：J:\LLM-Studio\mcp.json，格式 { "mcpServers": { name: {command,args,env?} } }
+ * 配置独立于 LocModel：项目根目录下的 mcp.json，格式 { "mcpServers": { name: {command,args,env?} } }
  * 权限提醒：MCP 工具由模型发起调用，前端有"调用前询问"开关，此处不做白名单放行。
  */
 'use strict';

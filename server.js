@@ -21,6 +21,7 @@ const execFileAsync = promisify(execFile);
 const MCP = require('./mcp-client');
 const VOICE = require('./voice');   // 语音合成 / 语音识别
 const NOVEL = require('./novel');   // 小说库：切片 + BM25 检索（零显存）
+const BU = require('./backend-update');   // 后端更新：国内镜像 + 多线程分块下载
 const SMIPATH = fs.existsSync('C:\\Windows\\system32\\nvidia-smi.exe')
   ? 'C:\\Windows\\system32\\nvidia-smi.exe'
   : 'C:\\Program Files\\NVIDIA Corporation\\NVSMI\\nvidia-smi.exe';
@@ -59,13 +60,16 @@ try { fs.mkdirSync(LOG_DIR, { recursive: true }); } catch (e) {}
 
 // ---- 配置 ----
 const DEFAULT_CFG = {
-  exe: '',  // 默认留空；首次用请通过启动面板选择后端，或在 config.json 里填写
+  exe: '',  // 首次使用请在启动面板选择后端，或填 config.json
   // 引擎统一从 backendDir（LM Studio 后端目录）自动扫描；自定义引擎按需加，默认留空。
   // 旧的自定义路径已随软件搬迁失效，不再作为默认值填回。
   engine: 'lm:llama.cpp-win-x86_64-nvidia-cuda13-avx2-2.85.0',
   engines: [],
   model: '',
-  modelDirs: [],  // 模型目录按需添加（也可在界面里扫描/导入）
+  modelDirs: [
+    // 模型目录按需添加（也可在界面里扫描/导入）
+    // 模型目录按需添加（也可在界面里扫描/导入）
+  ],
   extraModelDirs: [],   // 用户手动添加的额外模型目录
   extraModelFiles: [],  // 用户手动添加的单个 GGUF 文件
 
@@ -157,6 +161,73 @@ let archFallbackTried = new Set();
 let archFallbackFor = '';
 let restartCount = 0;   // 连续崩溃自动重启计数（稳定运行 60 秒后清零）
 const BACKEND_LOG = path.join(LOG_DIR, 'llama-server.log');
+// 模型能力探测：KV 缓存真实精度 + 是否支持 MTP，都只有"实际加载一次"才能确定。
+// llama.cpp 日志里：
+//   KV  → `llama_kv_cache: size = ... K (q8_0): ..., V (q8_0)` 或 K (f16)
+//   MTP → `context type MTP requested but model doesn't contain MTP layers`（不支持）
+//         或 `creating MTP draft context against ...`（支持）
+// 默认 verbosity 不打印这些，所以用一次独立 CPU 探测进程（-ngl 0 不占显存）抓日志，
+// 结果按模型路径缓存到 model-caps.json，界面直接显示确定值，不再写"以日志为准"。
+const CAPS_FILE = path.join(LOG_DIR, 'model-caps.json');
+let modelCaps = {};   // { [模型全路径]: { kv:{k,v,ok}, mtp:bool, at } }
+try { modelCaps = JSON.parse(fs.readFileSync(CAPS_FILE, 'utf8')) || {}; } catch (e) { modelCaps = {}; }
+function saveCaps() { try { fs.writeFileSync(CAPS_FILE, JSON.stringify(modelCaps, null, 2)); } catch (e) {} }
+
+// 用探测进程抓一次模型能力。cb(caps) 回调；失败则不缓存，下次启动再试。
+function probeModelCaps(model, cb) {
+  const cfg = loadCfg();
+  if (!cfg.exe || !fs.existsSync(cfg.exe) || !model || !fs.existsSync(model)) return cb && cb(null);
+  const port = 18800 + Math.floor(Math.random() * 500);
+  // 注意：spawn(exe, args) 里 args 不能再含 exe 本身，否则 llama-server 报 invalid argument
+  const args = ['-m', model, '-c', '512', '-ngl', '0', '-t', '2',
+    '-ctk', 'q8_0', '-ctv', 'q8_0', '--spec-type', 'draft-mtp',
+    '--host', '127.0.0.1', '--port', String(port), '-lv', '5'];
+  const vd = lmVendorDir(cfg.exe);
+  const env = Object.assign({}, process.env);
+  if (vd) env.PATH = vd + ';' + (env.PATH || env.Path || '');
+  let proc;
+  try {
+    proc = spawn(cfg.exe, args, { cwd: path.dirname(cfg.exe), env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  } catch (e) { return cb && cb(null); }
+  let buf = '', done = false, timer;
+  const finish = (caps) => {
+    if (done) return; done = true;
+    clearTimeout(timer);
+    try { proc.kill(); } catch (e) {}
+    cb && cb(caps);
+  };
+  const scan = () => {
+    const kvLine = buf.split(/\r?\n/).find(l => /llama_kv_cache:/.test(l) && /cells/.test(l) && /\bK\s*\(/.test(l));
+    let kv = null;
+    if (kvLine) {
+      const k = /\bK\s*\(\s*([a-z0-9_]+)\s*\)/i.exec(kvLine);
+      const v = /\bV\s*\(\s*([a-z0-9_]+)\s*\)/i.exec(kvLine);
+      if (k) {
+        const kk = k[1].toLowerCase(), vv = v ? v[1].toLowerCase() : kk;
+        kv = { k: kk, v: vv, ok: kk !== 'f16' && kk !== 'bf16' };
+      }
+    }
+    // MTP：明确报"不含 MTP 层"=不支持；出现 creating MTP draft context = 支持
+    let mtp = null;
+    if (/doesn't contain MTP layers|does not contain MTP layers|no MTP layers/i.test(buf)) mtp = false;
+    else if (/creating MTP draft context|MTP draft context (created|initialized)/i.test(buf)) mtp = true;
+    if (kv && mtp !== null) finish({ kv, mtp, at: Date.now() });
+  };
+  const onData = chunk => { buf += chunk.toString('utf8'); if (buf.length > 4e6) buf = buf.slice(-2e6); scan(); };
+  proc.stdout.on('data', onData);
+  proc.stderr.on('data', onData);
+  proc.on('error', () => finish(null));
+  proc.on('exit', () => { scan(); finish(null); });
+  timer = setTimeout(() => finish(null), 45000);
+}
+function refreshCaps(model) {
+  if (!model || (modelCaps[model] && Date.now() - modelCaps[model].at < 7 * 864e5)) return; // 7天内已探测过
+  probeModelCaps(model, caps => {
+    if (!caps) return;
+    modelCaps[model] = caps; saveCaps();
+    log('INFO', 'caps', `${path.basename(model)}：KV ${caps.kv.ok ? caps.kv.k.toUpperCase() + ' 已生效' : '回落 ' + caps.kv.k.toUpperCase()} · MTP ${caps.mtp ? '支持' : '不支持'}`);
+  });
+}
 
 // 用端口反查后端 PID（控制台重启后 child 变量丢失，靠这个认领已在跑的 llama-server）
 async function findBackendPid(){
@@ -340,6 +411,15 @@ function startServer() {
     lastExit = null;
     // 记录 pid 到文件，供下次启动时清理上次残留的孤儿后端
     try { fs.writeFileSync(path.join(LOG_DIR,'backend.pid'), String(child.pid)); } catch(e){}
+    // 模型能力探测：等后端 health 就绪后，用独立 CPU 进程抓一次 KV 精度 + MTP 支持。
+    // 只探测仍是当前进程的情况；结果按模型缓存 7 天，重复启动不再探测。
+    (function probeWhenReady(tries){
+      if (tries > 60 || !child || child.pid !== myPid || !isChildAlive()) return;
+      fetch(`http://${CFG.host}:${CFG.serverPort}/health`, { signal: AbortSignal.timeout(1200) })
+        .then(r => { if (r.ok) { refreshCaps(cfg.model); return true; } return false; })
+        .catch(() => false)
+        .then(ready => { if (!ready) setTimeout(() => probeWhenReady(tries + 1), 1000); });
+    })(0);
     child.on('exit', (code, sig) => {
       const livedMs = childStartAt ? Date.now() - childStartAt : 0;
       // 主动停止或被新进程取代时，这个 exit 属于旧进程，绝不能触发重启
@@ -410,7 +490,7 @@ function startServer() {
         const c = loadCfg();
         // 卸载参数：不同版本 llama.cpp 的 --no-mmap / --load-mode 不通用。
         // 万一探测没准导致启动失败，自动关掉卸载方式再试一次（LocModel 的「用不了就不硬来」策略）。
-        if (livedMs < 15000 && /invalid argument:\s*--(no-mmap|load-mode)/i.test(rawTail) && c.mmapMode !== 'never') {
+        if (livedMs < 15000 && /invalid argument:\s*--(no-mmap|load-mode)/i.test(tail||'') && c.mmapMode !== 'never') {
           c.mmapMode = 'never'; CFG = saveCfg(c);
           mmapCaps.delete(c.exe);   // 清掉错误的能力缓存，下次重新探测
           lastExit.fatal = 'mmap_disabled';
@@ -513,7 +593,7 @@ function portOwner(){
 }
 
 // ---- LM Studio 后端扫描 ----
-// LM Studio 的 backends 目录下每个版本一个文件夹（如 llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.84.0），
+// LM Studio 后端目录下每个版本一个文件夹（如 llama.cpp-win-x86_64-nvidia-cuda12-avx2-x.y.z），
 // 全部接入引擎下拉；同一变体（cuda12/cuda13/cuda/vulkan/cpu）只在最新版上打“最新”标，
 // 旧版本默认折叠，避免下拉长得像天书。
 const LM_BACKENDS_DIR = path.join(process.env.USERPROFILE || process.env.HOME || '', '.lmstudio', 'extensions', 'backends');
@@ -1171,6 +1251,11 @@ const server = http.createServer(async (req, res) => {
   catch (e) { return json(res, 400, { error: 'bad request target' }); }
   const p = u.pathname;
   try {
+    // 后端更新（国内镜像 + 分块下载）：模块自己处理 /api/backend/*
+    if (p.startsWith('/api/backend/')) {
+      const handled = await BU.handle(req, res, p, u, json, readBody);
+      if (handled) return;
+    }
     // ---- 跨设备共享的前端配置（提示词预设 / 当前提示词）----
     // 手机端 localStorage 与电脑端天然隔离，这里用服务端文件做中转，
     // 任何设备改了提示词，其它设备刷新后都能看到。
@@ -1323,6 +1408,11 @@ const server = http.createServer(async (req, res) => {
         // 不一致就提示"未切换"，避免配置已改、进程没换时界面谎报就绪
         model: childModel || '',
         modelName: childModel ? path.basename(childModel) : '',
+        // 当前模型的运行时能力（KV 真实精度 + MTP 支持），探测进程抓到后缓存；未探测到为 null
+        caps: childModel ? (modelCaps[childModel] || null) : null,
+        // 全量探测结果：模型列表里的 MTP / KV 徽标必须按「运行过一次的真实结果」显示，
+        // 不能靠文件名猜（文件夹名带 MTP 就会被误判）。key 是模型全路径。
+        capsMap: modelCaps,
         engineName: CFG.engineName || ((CFG.engines || []).find(e => e.id === (CFG.engine || 'original')) || {}).name || 'llama.cpp'
       });
     }
@@ -1567,14 +1657,15 @@ const server = http.createServer(async (req, res) => {
       const cfg = loadCfg();
       const known = new Set(scanModels(true).map(m => m.path.toLowerCase()));
       // 只扫已知的高概率模型目录（具体路径），绝不扫整个盘符根——
-      // 之前扫各盘符根目录深度5，外置机械盘同步递归会直接把 Node 单线程堵死，
+      // 之前扫多个盘符根目录深度5，外置机械盘同步递归会堵死 Node 单线程，
       // 导致所有请求（包括启动后端）无响应。现在只扫具体模型目录，秒级完成。
-      const home = process.env.USERPROFILE || process.env.HOME || '';
+      const home = path.join(process.env.USERPROFILE || process.env.HOME || '', '..');
       const defaults = [
-        path.join(home, '.lmstudio', 'models'),
-        path.join(home, '.cache', 'huggingface', 'hub'),
-        path.join(home, 'AppData', 'Local', 'lmstudio', 'models'),
-        path.join(home, 'ollama', 'models')
+        home + '\\.lmstudio\\models',
+        home + '\\.cache\\huggingface\\hub',
+        home + '\\AppData\\Local\\lmstudio\\models',
+        'C:\\ollama\\models',
+        // 各盘符下的模型目录由用户在界面自行添加
       ].concat(cfg.modelDirs || [], cfg.extraModelDirs || []);
       const scanRoots = roots || defaults;
       const found = [], seenDir = new Set();
